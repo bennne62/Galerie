@@ -230,29 +230,66 @@ async function loadOfficialDatabase(){
   const visibleStatus=document.getElementById("databaseStatus");
   try{
     const response=await fetch(new URL("data/players.json",document.baseURI),{cache:"no-store"});
-    if(!response.ok) throw new Error("Datenbank noch nicht veröffentlicht");
+    if(!response.ok) throw new Error("Datenbank noch nicht veröffentlicht (HTTP "+response.status+")");
     const payload=await response.json();
     if(payload.game!=="FC 27" || !Array.isArray(payload.players)) throw new Error("Ungültige FC-27-Daten");
+
+    // EA ist die Hauptquelle: League- und Club-Navigation wird aus ALLEN EA-Spielern aufgebaut.
+    const leagueAliases={
+      "Google Pixel Frauen-Bundesliga":"Frauen-Bundesliga",
+      "Arkema Première Ligue":"Arkema PL",
+      "Barclays Women's Super League":"Barclays WSL",
+      "Barclays Women’s Super League":"Barclays WSL",
+      "National Women's Soccer League":"NWSL"
+    };
+    const canonicalLeague=value=>leagueAliases[value]||value||"Weitere Ligen";
+    const reversePairs=Object.fromEntries(Object.entries(clubPairs).map(([men,women])=>[women,men]));
+    const allLeagues=[...new Set(payload.players.map(p=>canonicalLeague(p.league)))].sort((a,b)=>a.localeCompare(b,"de"));
+    leagueSets.splice(0,leagueSets.length,...allLeagues);
+
+    // Die EA-Datenbank liefert auch kleinere Vereine, nicht nur die manuell gepflegten FUT.GG-Sets.
+    for(const key of Object.keys(clubsByLeague)) delete clubsByLeague[key];
+    for(const league of allLeagues) clubsByLeague[league]=[];
+    for(const p of payload.players){
+      const league=canonicalLeague(p.league);
+      const parent=reversePairs[league]||league;
+      if(!clubsByLeague[parent]) clubsByLeague[parent]=[];
+      if(p.club && !clubsByLeague[parent].includes(p.club)) clubsByLeague[parent].push(p.club);
+    }
+    for(const league of Object.keys(clubsByLeague)) clubsByLeague[league].sort((a,b)=>a.localeCompare(b,"de"));
+    for(const key of Object.keys(clubLeague)) delete clubLeague[key];
+    for(const [league,clubs] of Object.entries(clubsByLeague)){
+      for(const club of clubs) if(!clubLeague[club]) clubLeague[club]=league;
+    }
+
+    // Für jede EA-Liga gibt es eine erreichbare Kategorie; bestehende FUT.GG-Kategorien bleiben erhalten.
+    for(const league of allLeagues){
+      if(!categoryDefs.some(def=>def.name===league || def.sets.includes(league))){
+        categoryDefs.splice(categoryDefs.length-1,0,{
+          name:league,emoji:"⚽",sets:[league],
+          source:"https://www.ea.com/games/ea-sports-fc/ratings"
+        });
+      }
+    }
+
     const existing=new Map(cards.map(c=>[String(c.id),c]));
     let added=0,updated=0;
     for(const p of payload.players){
       const id="ea-"+p.id;
       const previous=existing.get(id);
       const item={
-        id,name:p.name,version:p.tier,rating:p.rating,category:p.league||"Weitere Seltenheiten",
-        club:p.club||"",position:p.position||"",gender:p.gender||"",
+        id,name:p.name,version:p.tier,rating:p.rating,
+        category:canonicalLeague(p.league),club:p.club||"",position:p.position||"",gender:p.gender||"",
         owned:previous?.owned||false,firstOwner:previous?.firstOwner||false,
         source:"EA SPORTS FC 27"
       };
       if(previous) updated++; else added++;
       existing.set(id,item);
     }
-    // Bestehende manuell eingetragene Spezialkarten bleiben erhalten.
     cards=[...existing.values()];
     save();render();
-    document.getElementById("totalN").textContent=allN();
-    status.textContent=`EA-Datenbank geladen: ${payload.count.toLocaleString("de-DE")} Basisitems · ${added.toLocaleString("de-DE")} neu ergänzt. Spezialkarten und eigene Einträge bleiben erhalten.`;
-    visibleStatus.textContent=`✓ EA-Datenbank erfolgreich geladen: ${payload.count.toLocaleString("de-DE")} Basisitems · insgesamt ${cards.length.toLocaleString("de-DE")} Karten in deiner Galerie.`;
+    status.textContent=`EA-Datenbank geladen: ${payload.count.toLocaleString("de-DE")} Spieleritems · ${added.toLocaleString("de-DE")} neu ergänzt. Vereine und Ligen automatisch aus EA aufgebaut.`;
+    visibleStatus.textContent=`✓ ${payload.count.toLocaleString("de-DE")} EA-Spieler geladen · ${allLeagues.length} Ligen · ${Object.keys(clubLeague).length} Vereins-Sets · insgesamt ${cards.length.toLocaleString("de-DE")} Karten/Items.`;
   }catch(error){
     console.warn("FC 27 player database:",error);
     status.textContent="EA-Spielerdaten konnten nicht geladen werden: "+error.message;

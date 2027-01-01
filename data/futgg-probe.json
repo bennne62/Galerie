@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2027-01-01T13:54:09.380Z",
+  "found": false,
+  "attempts": [
+    {
+      "url": "https://www.fut.gg/api/fut/players/27/?count=5",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "keys": [],
+      "dataKeys": [],
+      "sample": null,
+      "preview": "<!doctype html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <title>Page Not Found - FUT.GG</title>\n    <style>\n        body { background: #0d0d12; color: #e7e7ea; fon"
+    },
+    {
+      "url": "https://www.fut.gg/api/fut/players/27/?page=1&count=5",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "keys": [],
+      "dataKeys": [],
+      "sample": null,
+      "preview": "<!doctype html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <title>Page Not Found - FUT.GG</title>\n    <style>\n        body { background: #0d0d12; color: #e7e7ea; fon"
+    },
+    {
+      "url": "https://www.fut.gg/api/fut/players/?game=27&count=5",
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "keys": [],
+      "dataKeys": [],
+      "sample": null,
+      "preview": "<!doctype html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <title>Page Not Found - FUT.GG</title>\n    <style>\n        body { background: #0d0d12; color: #e7e7ea; fon"
+    }
+  ],
+  "response": null
+}

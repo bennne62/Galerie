@@ -195,4 +195,40 @@ document.getElementById("exportBtn").onclick=()=>{let blob=new Blob([JSON.string
 document.getElementById("importFile").onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw 0;cards=data;save();render();document.getElementById("manageMsg").textContent="Backup importiert."}catch{alert("Backup-Datei ungültig.")}e.target.value=""};
 document.getElementById("resetBtn").onclick=()=>{if(confirm("Alle Häkchen entfernen? Die Karten bleiben erhalten.")){cards.forEach(c=>c.owned=false);save();render()}};
 render();
+
+// Importiere die offiziellen EA-Basisitems (Gold, Silber, Bronze) nach dem Laden.
+// Die lokalen Häkchen werden anhand der Karten-ID beibehalten.
+async function loadOfficialDatabase(){
+  const status=document.getElementById("manageMsg");
+  try{
+    const response=await fetch("./data/players.json",{cache:"no-store"});
+    if(!response.ok) throw new Error("Datenbank noch nicht veröffentlicht");
+    const payload=await response.json();
+    if(payload.game!=="FC 27" || !Array.isArray(payload.players)) throw new Error("Ungültige FC-27-Daten");
+    const existing=new Map(cards.map(c=>[String(c.id),c]));
+    let added=0,updated=0;
+    for(const p of payload.players){
+      const id="ea-"+p.id;
+      const previous=existing.get(id);
+      const item={
+        id,name:p.name,version:p.tier,rating:p.rating,category:p.league||"Weitere Seltenheiten",
+        club:p.club||"",position:p.position||"",gender:p.gender||"",
+        owned:previous?.owned||false,firstOwner:previous?.firstOwner||false,
+        source:"EA SPORTS FC 27"
+      };
+      if(previous) updated++; else added++;
+      existing.set(id,item);
+    }
+    // Bestehende manuell eingetragene Spezialkarten bleiben erhalten.
+    cards=[...existing.values()];
+    save();render();
+    document.getElementById("totalN").textContent=allN();
+    status.textContent=`EA-Datenbank geladen: ${payload.count.toLocaleString("de-DE")} Basisitems · ${added.toLocaleString("de-DE")} neu ergänzt. Spezialkarten und eigene Einträge bleiben erhalten.`;
+  }catch(error){
+    console.warn("FC 27 player database:",error);
+    status.textContent="EA-Spielerdaten werden gerade vorbereitet. Die bisherigen Karten bleiben verfügbar.";
+  }
+}
+loadOfficialDatabase();
+
 </script></body></html>

@@ -177,7 +177,34 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function allN(){return cards.length}
 function stats(){let n=cards.filter(x=>x.owned).length;document.getElementById("ownedN").textContent=n;document.getElementById("totalN").textContent=allN();document.getElementById("rateN").textContent=allN()?Math.round(n/allN()*100)+"%":"0%"}
 function currentDef(){return categoryDefs.find(c=>c.name===selectedCat)}
-function listForSet(set){if(clubLeague[set])return cards.filter(c=>c.club===set);if(set==="Icons")return cards.filter(c=>c.category==="Icons");return cards.filter(c=>c.category===set)}
+const clubNameAliases={
+  "Newcastle United":["Newcastle Utd"],
+  "FC Liverpool":["Liverpool"],
+  "FC Everton":["Everton"],
+  "FC Arsenal":["Arsenal"],
+  "FC Chelsea":["Chelsea"],
+  "FC Brentford":["Brentford"],
+  "FC Fulham":["Fulham"],
+  "FC Sunderland":["Sunderland"],
+  "West Ham United":["West Ham Utd"],
+  "Manchester Utd":["Manchester United"],
+  "Nottingham Forest":["Nottingham Forest"]
+};
+const leagueNameAliases={
+  "NWSL":["National Women's Soccer League"],
+  "National Women's Soccer League":["NWSL"]
+};
+function matchesName(value,target,aliases={}){
+  const wanted=[target,...(aliases[target]||[])].map(key);
+  return wanted.includes(key(value||""));
+}
+function listForSet(set){
+  if(clubLeague[set]){
+    return cards.filter(c=>matchesName(c.club,set,clubNameAliases));
+  }
+  if(set==="Icons")return cards.filter(c=>matchesName(c.category,"Icons"));
+  return cards.filter(c=>matchesName(c.category,set,leagueNameAliases));
+}
 function playerHTML(c){return `<article class="player ${c.owned?"owned":""}"><div class="cardimg"><b>${esc(c.rating||"FC")}</b><small>${esc(c.position||"ITEM")}</small></div><div style="min-width:0"><strong>${esc(c.name)}</strong><div class="meta">${esc(c.version)} · ${esc(c.club||c.category)}</div><div class="status">${c.owned?"✓ Schon einmal besessen":"Noch nicht abgehakt"}${c.firstOwner?" · ★ First Owner":""}</div></div><div class="checks"><label><input class="check" type="checkbox" data-check="${esc(c.id)}" ${c.owned?"checked":""} aria-label="Schon einmal besessen"> Besessen</label><label><input class="check" type="checkbox" data-first-owner="${esc(c.id)}" ${c.firstOwner?"checked":""} aria-label="First Owner"> First Owner</label></div></article>`}
 function renderCats(){document.getElementById("cats").innerHTML=categoryDefs.map(c=>{let count=c.sets.reduce((n,s)=>n+1+(clubsByLeague[s]||[]).length,0);return `<button class="catbtn ${selectedCat===c.name?"active":""}" data-cat="${esc(c.name)}"><span>${c.emoji} ${esc(c.name)}</span><small>${count}</small></button>`}).join("")}
 function renderSets(){let d=currentDef(),q=(document.getElementById("setSearch").value||"").toLowerCase();let entries=d.sets.flatMap(parent=>[{name:parent,league:parent,isLeague:true},...(selectedCat==="Ligen"?[]:(clubsByLeague[parent]||[]).map(name=>({name,league:parent,isLeague:false})))]);document.getElementById("sets").innerHTML=entries.filter(e=>(e.name+" "+e.league).toLowerCase().includes(q)).map(e=>{let list=listForSet(e.name),n=list.filter(x=>x.owned).length;let isLive=list.length>0;let label=e.isLeague?"Alle Liga-Items":`Verein · ${e.league}`;return `<div class="set" data-set="${esc(e.name)}"><div><span class="emoji">${e.isLeague?d.emoji:"🏟️"}</span><strong>${esc(e.name)}</strong></div><small>${e.isLeague?label:label} · ${isLive?`${n} / ${list.length} Items gesammelt`:"Set öffnen"}</small><div class="progress"><i style="width:${isLive?n/list.length*100:0}%"></i></div><div class="grade-row"><span>D</span><span>C</span><span>B</span><span>A</span><span>S</span></div></div>`}).join("")}

@@ -34,7 +34,7 @@ main{max-width:1380px;margin:18px auto}.topstats{grid-template-columns:repeat(3,
 <body>
 <header><div class="head"><div><div class="brand">ULTIMATE TEAM · COLLECTION DATABASE</div><h1>FC 27 <span style="color:var(--lime)">GALLERY</span></h1><div class="sub">Dein persönlicher Galerie-Tracker. Markiere jede Karten-Version, die du irgendwann schon einmal besessen hast.</div></div><div class="pill">LOCAL SAVE · DEIN CLUB</div></div></header>
 <main>
-<div class="topstats"><div class="stat"><b id="ownedN">0</b><span>Einzelkarten abgehakt</span></div><div class="stat"><b id="totalN">0</b><span>Karten in dieser Datenbank</span></div><div class="stat"><b id="rateN">0%</b><span>Sammlungsfortschritt</span></div></div>
+<div class="topstats"><div class="stat"><b id="ownedN">0</b><span>Einzelkarten abgehakt</span></div><div class="stat"><b id="totalN">0</b><span>Karten in dieser Datenbank</span></div><div class="stat"><b id="rateN">0%</b><span>Sammlungsfortschritt</span></div></div><div id="databaseStatus" class="notice">EA-Spielerdatenbank wird geladen …</div>
 <div class="tabs"><button class="tab active" data-view="gallery">Galerie</button><button class="tab" data-view="checker">Pack-Checker</button><button class="tab" data-view="manage">Karte hinzufügen / Backup</button></div>
 <section id="gallery" class="view">
 <div class="layout"><aside class="panel sidebar"><h3>Galerie-Kategorien</h3><div id="cats"></div></aside><div class="panel">
@@ -200,8 +200,9 @@ render();
 // Die lokalen Häkchen werden anhand der Karten-ID beibehalten.
 async function loadOfficialDatabase(){
   const status=document.getElementById("manageMsg");
+  const visibleStatus=document.getElementById("databaseStatus");
   try{
-    const response=await fetch("./data/players.json",{cache:"no-store"});
+    const response=await fetch(new URL("data/players.json",document.baseURI),{cache:"no-store"});
     if(!response.ok) throw new Error("Datenbank noch nicht veröffentlicht");
     const payload=await response.json();
     if(payload.game!=="FC 27" || !Array.isArray(payload.players)) throw new Error("Ungültige FC-27-Daten");
@@ -224,9 +225,11 @@ async function loadOfficialDatabase(){
     save();render();
     document.getElementById("totalN").textContent=allN();
     status.textContent=`EA-Datenbank geladen: ${payload.count.toLocaleString("de-DE")} Basisitems · ${added.toLocaleString("de-DE")} neu ergänzt. Spezialkarten und eigene Einträge bleiben erhalten.`;
+    visibleStatus.textContent=`✓ EA-Datenbank erfolgreich geladen: ${payload.count.toLocaleString("de-DE")} Basisitems · insgesamt ${cards.length.toLocaleString("de-DE")} Karten in deiner Galerie.`;
   }catch(error){
     console.warn("FC 27 player database:",error);
-    status.textContent="EA-Spielerdaten werden gerade vorbereitet. Die bisherigen Karten bleiben verfügbar.";
+    status.textContent="EA-Spielerdaten konnten nicht geladen werden: "+error.message;
+    visibleStatus.textContent="⚠ EA-Spielerdaten konnten nicht geladen werden: "+error.message+" · Bitte Seite neu laden."
   }
 }
 loadOfficialDatabase();
